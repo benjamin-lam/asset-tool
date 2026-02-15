@@ -1,0 +1,13 @@
+services:
+  asset-manager:
+    build: .
+    container_name: asset_tool
+    ports:
+      - "8080:80"
+    volumes:
+      - ./src:/var/www/html
+      - ./RAW:/var/www/html/raw
+      - ./output:/var/www/html/output
+    environment:
+      - APACHE_RUN_USER=www-data
+      - APACHE_RUN_GROUP=www-data
