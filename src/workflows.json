@@ -1,0 +1,111 @@
+{
+  "pwa-complete": {
+    "name": "PWA & Mobile Full-Set",
+    "tasks": [
+      { "suffix": "apple-touch-icon", "w": 180, "h": 180, "fmt": "png" },
+      { "suffix": "icon-192x192", "w": 192, "h": 192, "fmt": "png" },
+      { "suffix": "icon-512x512", "w": 512, "h": 512, "fmt": "png" },
+      { "suffix": "manifest", "fmt": "json" }
+    ]
+  },
+  "web-optimized": {
+    "name": "Web-Optimierung (Originalgröße)",
+    "tasks": [
+      { "suffix": "optimized", "fmt": "jpg", "w": null, "h": null },
+      { "suffix": "webp", "fmt": "webp", "w": null, "h": null },
+      { "suffix": "avif", "fmt": "avif", "w": null, "h": null }
+    ]
+  },
+  "social-share": {
+    "name": "Social Media (OG) Cards",
+    "tasks": [
+      { "suffix": "og-image", "w": 1200, "h": 630, "fmt": "webp" },
+      { "suffix": "instagram-square", "w": 1080, "h": 1080, "fmt": "webp" }
+    ]
+  },
+  "responsive-web": {
+    "name": "Responsive Source Set",
+    "tasks": [
+      { "suffix": "hero-sm", "w": 480, "h": 320, "fmt": "webp" },
+      { "suffix": "hero-md", "w": 1024, "h": 683, "fmt": "webp" },
+      { "suffix": "hero-lg", "w": 1920, "h": 1080, "fmt": "webp" }
+    ]
+  },
+  "favicon-complete": {
+    "name": "Favicon Full Set (inkl. ICO)",
+    "tasks": [
+      { "suffix": "favicon-16x16", "w": 16, "h": 16, "fmt": "png" },
+      { "suffix": "favicon-32x32", "w": 32, "h": 32, "fmt": "png" },
+      { "suffix": "favicon-48x48", "w": 48, "h": 48, "fmt": "png" },
+      { "suffix": "favicon-128x128", "w": 128, "h": 128, "fmt": "png" },
+      { "suffix": "favicon-180x180", "w": 180, "h": 180, "fmt": "png" },
+      { "suffix": "favicon", "fmt": "ico" }
+    ]
+  },
+  "social-media-complete": {
+    "name": "Social Media Complete (OG, Twitter, Pinterest)",
+    "tasks": [
+      { "suffix": "og-facebook", "w": 1200, "h": 630, "fmt": "webp" },
+      { "suffix": "twitter-card", "w": 800, "h": 418, "fmt": "webp" },
+      { "suffix": "linkedin", "w": 1200, "h": 627, "fmt": "webp" },
+      { "suffix": "pinterest", "w": 1000, "h": 1500, "fmt": "webp" },
+      { "suffix": "whatsapp", "w": 1200, "h": 630, "fmt": "webp" }
+    ]
+  },
+  "ios-app-icons": {
+    "name": "iOS App Icons",
+    "tasks": [
+      { "suffix": "icon-60x60", "w": 60, "h": 60, "fmt": "png" },
+      { "suffix": "icon-76x76", "w": 76, "h": 76, "fmt": "png" },
+      { "suffix": "icon-120x120", "w": 120, "h": 120, "fmt": "png" },
+      { "suffix": "icon-180x180", "w": 180, "h": 180, "fmt": "png" },
+      { "suffix": "icon-1024x1024", "w": 1024, "h": 1024, "fmt": "png" }
+    ]
+  },
+  "android-app-icons": {
+    "name": "Android App Icons",
+    "tasks": [
+      { "suffix": "icon-48x48", "w": 48, "h": 48, "fmt": "png" },
+      { "suffix": "icon-192x192", "w": 192, "h": 192, "fmt": "png" },
+      { "suffix": "icon-512x512", "w": 512, "h": 512, "fmt": "png" }
+    ]
+  },
+  "windows-tiles": {
+    "name": "Windows Tiles",
+    "tasks": [
+      { "suffix": "tile-small", "w": 70, "h": 70, "fmt": "png" },
+      { "suffix": "tile-medium", "w": 150, "h": 150, "fmt": "png" },
+      { "suffix": "tile-wide", "w": 310, "h": 150, "fmt": "png" },
+      { "suffix": "tile-large", "w": 310, "h": 310, "fmt": "png" }
+    ]
+  },
+  "wordpress-sizes": {
+    "name": "WordPress Standard-Größen",
+    "tasks": [
+      { "suffix": "thumbnail", "w": 150, "h": 150, "fmt": "jpg" },
+      { "suffix": "medium", "w": 300, "h": 300, "fmt": "jpg" },
+      { "suffix": "large", "w": 1024, "h": 1024, "fmt": "jpg" }
+    ]
+  },
+  "email-banner": {
+    "name": "E‑Mail Banner",
+    "tasks": [
+      { "suffix": "banner-600", "w": 600, "h": 300, "fmt": "jpg" },
+      { "suffix": "banner-400", "w": 400, "h": 200, "fmt": "jpg" }
+    ]
+  },
+  "gallery-thumbs": {
+    "name": "Galerie Thumbnails",
+    "tasks": [
+      { "suffix": "thumb-sm", "w": 160, "h": 160, "fmt": "webp" },
+      { "suffix": "thumb-md", "w": 320, "h": 320, "fmt": "webp" }
+    ]
+  },
+  "print-ready": {
+    "name": "Print (300 dpi)",
+    "tasks": [
+      { "suffix": "print-10x15", "w": 1181, "h": 1772, "fmt": "jpg" },
+      { "suffix": "print-13x18", "w": 1535, "h": 2126, "fmt": "jpg" }
+    ]
+  }
+}

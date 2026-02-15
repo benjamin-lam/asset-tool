@@ -7,10 +7,84 @@ header h1 { margin: 0; font-size: 2.5rem; text-transform: uppercase; letter-spac
 .controls { margin-bottom: 2rem; display: flex; gap: 10px; }
 
 /* Grid vs List */
-.gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }
-.gallery.list-view { display: block; }
-.gallery.list-view .card { display: flex; align-items: center; margin-bottom: 10px; height: 80px; }
-.gallery.list-view .card img { width: 60px; height: 60px; object-fit: cover; }
+/* --- Gallery Basis --- */
+.gallery { display: grid; gap: 20px; }
+
+/* GRID ANSICHT (Default) */
+.gallery:not(.list-view) {
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+}
+
+/* LISTEN ANSICHT */
+.gallery.list-view {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.gallery.list-view .card {
+    display: grid;
+    /* Festgelegte Spalten: Bild | Info | Text-Content (flexibel) | Button */
+    grid-template-columns: 100px 200px 1fr 180px;
+    grid-template-rows: auto;
+    align-items: center;
+    gap: 20px;
+    padding: 10px 20px;
+    min-width: 0; /* Verhindert Grid-Explosion */
+}
+
+/* Verhindert, dass langer Text das Grid sprengt */
+.gallery.list-view .card > div:nth-child(4) {
+    min-width: 0;
+    overflow: hidden;
+}
+
+.gallery.list-view .card img {
+    width: 80px;
+    height: 80px;
+    margin: 0;
+    border-bottom: none;
+    border: 1px solid var(--primary);
+}
+
+.gallery.list-view .raw-info {
+    margin: 0;
+    border: none;
+    border-left: 2px solid var(--accent);
+    padding: 0 0 0 15px;
+    white-space: nowrap;
+}
+
+.gallery.list-view .tag {
+    position: static;
+    display: inline-block;
+    margin-bottom: 5px;
+}
+
+.gallery.list-view h3 {
+    margin: 0;
+    font-size: 1rem;
+    word-break: break-all; /* Bricht extrem lange Dateinamen um */
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.gallery.list-view p {
+    margin: 0;
+    font-size: 0.85rem;
+    opacity: 0.7;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.gallery.list-view .btn {
+    width: 100%;
+    text-align: center;
+    padding: 8px;
+}
+
 
 .card { background: #fff; border: 2px solid var(--primary); padding: 15px; position: relative; transition: transform 0.2s; }
 .card:hover { transform: translateY(-5px); box-shadow: 10px 10px 0 var(--primary); }
@@ -21,3 +95,7 @@ header h1 { margin: 0; font-size: 2.5rem; text-transform: uppercase; letter-spac
 .btn-alt { background: transparent; border: 2px solid var(--primary); color: var(--primary); }
 
 footer { background: #fff; padding: 2rem; border-top: 2px solid var(--primary); margin-top: 4rem; text-align: center; font-size: 0.8rem; }
+
+summary::-webkit-details-marker { display: none; } /* Versteckt den Standard-Pfeil in Chrome */
+summary:after { content: " ↴"; }
+details[open] summary:after { content: " ⤴"; }
