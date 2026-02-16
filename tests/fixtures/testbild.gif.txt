@@ -1,4 +1,0 @@
-Platzhalter für testbild.gif
-
-Prompt zur Generierung:
-"Erzeuge ein einfaches 512x512 GIF-Testbild mit kontrastreichen Farben (z.B. blauer Hintergrund, grüner Kreis in der Mitte), ohne Animation, Dateiname: testbild.gif."

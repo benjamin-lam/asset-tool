@@ -1,4 +1,0 @@
-Platzhalter für testbild.png
-
-Prompt zur Generierung:
-"Erzeuge ein 512x512 PNG-Testbild mit transparentem oder einfarbigem Hintergrund und einem gut sichtbaren grünen Kreis, Dateiname: testbild.png."

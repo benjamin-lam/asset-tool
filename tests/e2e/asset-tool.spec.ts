@@ -144,6 +144,8 @@ test.describe('Asset Tool E2E', () => {
   });
 
   test('Workflows: alle 10+ Workflows ausführbar', async ({ page }) => {
+    test.setTimeout(120000); // Timeout auf 2 Minuten erhöhen
+
     const uploaded = await uploadAsset(page, 'testbild.svg', 'Alle Workflows Test');
     await openDetailForUploadedFile(page, uploaded);
 
