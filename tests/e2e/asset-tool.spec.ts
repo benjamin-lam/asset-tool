@@ -57,7 +57,13 @@ test.describe('Asset Tool E2E', () => {
     await page.getByRole('button', { name: /RUN: PWA & Mobile Full-Set/ }).click();
     await expect(page.locator("text=Set 'PWA & Mobile Full-Set' generiert!")).toBeVisible();
 
-    const download = page.getByRole('link', { name: 'GESAMTES SET ALS .ZIP HERUNTERLADEN' }).first();
+    const pwaOutput = page.locator('details:has(summary:has-text("PWA & Mobile Full-Set"))').first();
+    const download = pwaOutput.locator('a[href*="download_zip=pwa-complete"]');
+    if (!(await download.isVisible())) {
+      await pwaOutput.locator('summary').click();
+    }
+    await expect(download).toBeVisible();
+
     const [zip] = await Promise.all([
       page.waitForEvent('download'),
       download.click()
