@@ -1,31 +1,63 @@
-# 🌐 ASSET-TOOL // Local Processing Node
+# asset-tool
 
-**"Man is an individual only because of his intangible memory. But memory cannot exist without the shell to house it."**
+Lokales Asset-Processing-Tool (PHP 8.2 + Apache + Docker) für Upload, Workflow-basierte Bildausgabe und ZIP-Export.
 
-`asset-tool` ist ein hochperformantes, lokales Mini-CDN Labor für Webentwickler. Es transformiert chaotische Rohdaten (RAW) in optimierte, einsatzbereite Asset-Packs für MVPs und POCs.
+## Features
+- Upload von Bildern (JPG, PNG, WEBP, SVG)
+- Workflow-Verarbeitung über `src/workflows.json`
+- Metadaten/Logs pro Asset in `output/<slug>/meta.json`
+- ZIP-Download generierter Sets
 
----
+## Sicherheit (Stand dieser Revision)
+- CSRF-Schutz für POST-Requests
+- Path-Traversal-Schutz in `detail.php`/`delete.php`
+- Upload-Whitelist (Extension + MIME) + 10MB Limit
+- Session-basiertes Rate-Limiting für Upload/Workflow-Run
+- Security-Header, CSP und Listing-Block via `.htaccess`
+- Konsolidierte Konfiguration in `src/config.php`
+- Siehe auch: [`SECURITY.md`](SECURITY.md)
 
-## 🛠 SYSTEM SPECS (The Shell)
-- **Environment:** PHP 8.2 Apache / Dockerized LAMP Stack
-- **Processing Core:** ImageMagick & GD-Library Hybrid-Pipeline
-- **Persistence:** Persistent Host-Mounts für `/raw` und `/output`
-- **UI:** Business-Punk High-Contrast Terminal (Grid/List View)
+## Voraussetzungen
+- Docker + Docker Compose
 
-## 🧬 WORKFLOW CAPABILITIES
-- **Neural Scrubbing:** Automatisierte Dateinamen-Bereinigung (Slugify) für URL-safe Assets.
-- **Visual Synthesis:** High-Precision SVG-to-Raster Rendering.
-- **Logic Kits:** Dynamische `workflows.json` Steuerung zur Generierung von:
-   - **PWA Sets:** Manifest & Icons (192, 512).
-   - **Social Kits:** Open Graph Previews (LinkedIn, Threads, Meta).
-   - **Favicon Kits:** Full-Scale Icon Sets inkl. Apple Touch Icons.
-   - **App Store Packs:** Scharf skalierte Icons für iOS & Android.
-- **Data Extraction:** Instant ZIP-Archivierung kompletter Workflow-Sets.
-
-## 🚀 INITIALIZE SYSTEM
-Um den Visual Node auf deinem Ubuntu-System zu aktivieren:
-
-### 1. Repository klonen
+## Start
 ```bash
-git clone https://github.com
-cd asset-tool
+docker compose up --build
+```
+Dann im Browser öffnen:
+- http://localhost:8080
+
+## How to Use
+1. **Asset hochladen**
+   - In der Übersicht auf **Upload New** klicken.
+   - Bild auswählen und optional Domain/Projekt sowie Beschreibung setzen.
+   - Upload mit **Asset Speichern** abschicken.
+2. **Workflow ausführen**
+   - In der Übersicht beim Asset auf **Edit & Export** klicken.
+   - Gewünschten Workflow starten.
+   - Generierte Dateien in der Output-Pipeline prüfen oder als ZIP herunterladen.
+3. **Asset löschen**
+   - In der Übersicht den Papierkorb-Button verwenden.
+   - Löschung läuft als CSRF-geschützter POST-Request mit Bestätigung.
+
+## Projektstruktur
+- `src/index.php` – Übersicht
+- `src/upload.php` – Upload + Domain-Zuordnung
+- `src/detail.php` – Workflow-Run + Export
+- `src/delete.php` – Löschen von Asset + Output
+- `src/workflows.json` – Workflow-Definitionen
+- `src/config.php` – Konstanten, CSRF, Logging, Limits
+
+## Workflows anpassen
+`src/workflows.json` enthält Aufgaben pro Workflow (Suffix, Format, Breite/Höhe). Nach Änderungen Seite neu laden.
+
+## Troubleshooting
+- Upload schlägt fehl: Container-Logs prüfen (`docker compose logs -f`).
+- Leere Workflow-Liste: JSON-Syntax von `src/workflows.json` prüfen.
+- Fehlende Bildfunktionen: sicherstellen, dass Container mit Imagick/GD gebaut wurde.
+
+## License
+MIT License.
+
+## Hinweis
+`raw/` und `output/` sind Laufzeitdaten und in `.gitignore` ausgeschlossen.

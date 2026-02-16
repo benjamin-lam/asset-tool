@@ -1,31 +1,42 @@
 <?php
-// delete.php
-$rawDir = 'raw/';
-$outputDir = 'output/';
 
-if (isset($_GET['file'])) {
-    $file = basename($_GET['file']); // Security: Pfad-Traversierung verhindern
-    $slug = pathinfo($file, PATHINFO_FILENAME);
+declare(strict_types=1);
 
-    // 1. Original in RAW löschen
-    if (file_exists($rawDir . $file)) {
-        unlink($rawDir . $file);
-    }
+require_once __DIR__ . '/config.php';
 
-    // 2. Output-Ordner rekursiv löschen
-    $targetFolder = $outputDir . $slug;
-    if (is_dir($targetFolder)) {
-        $files = new RecursiveIteratorIterator(
-            new RecursiveDirectoryIterator($targetFolder, RecursiveDirectoryIterator::SKIP_DOTS),
-            RecursiveIteratorIterator::CHILD_FIRST
-        );
-        foreach ($files as $finfo) {
-            $todo = ($finfo->isDir() ? 'rmdir' : 'unlink');
-            $todo($finfo->getRealPath());
-        }
-        rmdir($targetFolder);
-    }
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    http_response_code(405);
+    exit('Method Not Allowed');
+}
 
-    header("Location: index.php?msg=deleted");
+require_csrf_for_post();
+
+$file = basename((string) ($_POST['file'] ?? ''));
+if ($file === '') {
+    header('Location: index.php?msg=invalid-delete');
     exit;
 }
+
+$slug = pathinfo($file, PATHINFO_FILENAME);
+
+$rawRealPath = realpath(RAW_DIR);
+$candidatePath = realpath(RAW_DIR . $file);
+if ($rawRealPath && $candidatePath && strpos($candidatePath, $rawRealPath) === 0 && is_file($candidatePath)) {
+    unlink($candidatePath);
+}
+
+$targetFolder = OUTPUT_DIR . $slug;
+if (is_dir($targetFolder)) {
+    $files = new RecursiveIteratorIterator(
+        new RecursiveDirectoryIterator($targetFolder, RecursiveDirectoryIterator::SKIP_DOTS),
+        RecursiveIteratorIterator::CHILD_FIRST
+    );
+    foreach ($files as $finfo) {
+        $todo = ($finfo->isDir() ? 'rmdir' : 'unlink');
+        $todo($finfo->getRealPath());
+    }
+    rmdir($targetFolder);
+}
+
+header('Location: index.php?msg=deleted');
+exit;

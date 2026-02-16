@@ -1,88 +1,95 @@
 <?php
-$targetDir = "raw/";
-$outputDir = "output/";
-$domainFile = "domains.json";
-$message = "";
 
-// 1. Verzeichnisse prüfen/erstellen (Baseline Security)
-if (!is_dir($targetDir)) @mkdir($targetDir, 0777, true);
-if (!is_dir($outputDir)) @mkdir($outputDir, 0777, true);
+declare(strict_types=1);
 
-// 2. Domains laden
-$domains = file_exists($domainFile) ? json_decode(file_get_contents($domainFile), true) : ["Allgemein", "POC-Default"];
+require_once __DIR__ . '/config.php';
 
-// 3. Hilfsfunktion für saubere Dateinamen
-function slugify($text) {
+$message = '';
+
+ensure_directory(RAW_DIR);
+ensure_directory(OUTPUT_DIR);
+
+require_csrf_for_post();
+
+$domains = load_json_file(DOMAIN_FILE, ['Allgemein', 'POC-Default']);
+
+function slugify(string $text): string
+{
     $pathInfo = pathinfo($text);
-    $filename = $pathInfo['filename'];
-    $extension = isset($pathInfo['extension']) ? '.' . $pathInfo['extension'] : '';
+    $filename = $pathInfo['filename'] ?? 'asset';
+    $extension = isset($pathInfo['extension']) ? '.' . strtolower($pathInfo['extension']) : '';
 
-    // 1. Alles außer Buchstaben und Zahlen durch Bindestrich ersetzen
     $filename = preg_replace('~[^\pL\d]+~u', '-', $filename);
-    // 2. Transliteration (ä -> ae, etc.)
     if (function_exists('iconv')) {
         $filename = iconv('utf-8', 'us-ascii//TRANSLIT', $filename);
     }
-    // 3. Alles entfernen, was jetzt noch kein Buchstabe, Zahl oder Bindestrich ist
-    $filename = preg_replace('~[^-\w]+~', '', $filename);
-    // 4. Mehrfache Bindestriche zu einem machen
-    $filename = preg_replace('~-+~', '-', $filename);
-    // 5. Trimmen und Kleinschreibung
-    $filename = strtolower(trim($filename, '-'));
+    $filename = preg_replace('~[^-\w]+~', '', (string) $filename);
+    $filename = preg_replace('~-+~', '-', (string) $filename);
+    $filename = strtolower(trim((string) $filename, '-'));
 
     return (empty($filename) ? 'asset-' . time() : $filename) . $extension;
 }
 
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['image'])) {
+    if (!apply_rate_limit('upload', 10, 60)) {
+        $message = "<div style='background:#ff3e00;color:#fff;padding:15px;'>❌ Too many upload requests. Try again in a minute.</div>";
+    } else {
+        $upload = $_FILES['image'];
+        $originalName = (string) ($upload['name'] ?? '');
+        $cleanFileName = slugify($originalName);
+        $cleanName = pathinfo($cleanFileName, PATHINFO_FILENAME);
+        $targetFile = RAW_DIR . $cleanFileName;
 
-// 4. Upload Prozess
-if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_FILES['image'])) {
-    $originalName = $_FILES["image"]["name"];
-    $cleanFileName = slugify($originalName);
-    $cleanName = pathinfo($cleanFileName, PATHINFO_FILENAME);
-    $targetFile = $targetDir . $cleanFileName;
-
-    // Domain/Projekt Logik
-    $selectedDomain = $_POST['domain_select'];
-    if (isset($_POST['create_new_domain']) && !empty($_POST['new_domain_name'])) {
-        $selectedDomain = trim($_POST['new_domain_name']);
-        if (!in_array($selectedDomain, $domains)) {
-            $domains[] = $selectedDomain;
-            file_put_contents($domainFile, json_encode($domains, JSON_PRETTY_PRINT));
-        }
-    }
-
-    // Versuche Datei zu verschieben
-    if (move_uploaded_file($_FILES["image"]["tmp_name"], $targetFile)) {
-
-        // Ordner in Output erstellen
-        $folderPath = $outputDir . $cleanName;
-        if (!is_dir($folderPath)) {
-            if (!@mkdir($folderPath, 0777, true)) {
-                $message = "<div style='background:#ff3e00;color:#fff;padding:15px;'>❌ ERROR: Konnte Ordner in $outputDir nicht erstellen. Prüfe Rechte!</div>";
+        $selectedDomain = trim((string) ($_POST['domain_select'] ?? 'Allgemein'));
+        if (isset($_POST['create_new_domain']) && !empty($_POST['new_domain_name'])) {
+            $newDomain = trim((string) $_POST['new_domain_name']);
+            if (strlen($newDomain) < 3 || strlen($newDomain) > 100) {
+                $message = "<div style='background:#ff3e00;color:#fff;padding:15px;'>❌ Domain name must be 3-100 characters.</div>";
+            } elseif (!preg_match('/^[a-zA-Z0-9\-_.]+$/', $newDomain)) {
+                $message = "<div style='background:#ff3e00;color:#fff;padding:15px;'>❌ Invalid domain name format.</div>";
+            } else {
+                $selectedDomain = $newDomain;
+                if (!in_array($selectedDomain, $domains, true)) {
+                    $domains[] = $selectedDomain;
+                    file_put_contents(DOMAIN_FILE, json_encode($domains, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+                }
             }
         }
 
-        if (is_dir($folderPath)) {
-            $metaData = [
-                    "tag" => $selectedDomain,
-                    "desc" => isset($_POST['desc']) ? htmlspecialchars($_POST['desc']) : '',
-                    "created" => date("Y-m-d H:i:s"),
-                    "log" => ["Initial upload to Domain: $selectedDomain"]
-            ];
-            file_put_contents($folderPath . "/meta.json", json_encode($metaData, JSON_PRETTY_PRINT));
+        if ($message === '') {
+            $fileExt = strtolower(pathinfo($originalName, PATHINFO_EXTENSION));
+            $size = (int) ($upload['size'] ?? 0);
+            $tmpName = (string) ($upload['tmp_name'] ?? '');
+            $finfo = finfo_open(FILEINFO_MIME_TYPE);
+            $mime = $finfo ? finfo_file($finfo, $tmpName) : '';
+            if ($finfo) {
+                finfo_close($finfo);
+            }
 
-            $message = "<div style='background:#00ff00;color:#000;padding:15px;border:2px solid #000;'>✔️ ERFOLG: $cleanFileName hochgeladen & Projekt '$selectedDomain' zugewiesen.</div>";
+            if (!in_array($fileExt, ALLOWED_EXTENSIONS, true) || !in_array((string) $mime, ALLOWED_MIMES, true)) {
+                $message = "<div style='background:#ff3e00;color:#fff;padding:15px;'>❌ Invalid file type. Allowed: jpg, jpeg, png, webp, svg.</div>";
+            } elseif ($size > MAX_UPLOAD_SIZE) {
+                $message = "<div style='background:#ff3e00;color:#fff;padding:15px;'>❌ File too large (max 10 MB).</div>";
+            } elseif (!move_uploaded_file($tmpName, $targetFile)) {
+                app_log('move_uploaded_file failed for ' . $originalName);
+                $message = "<div style='background:#ff3e00;color:#fff;padding:15px;'>❌ Upload failed. Please check server logs.</div>";
+            } else {
+                $folderPath = OUTPUT_DIR . $cleanName;
+                if (!ensure_directory($folderPath)) {
+                    app_log('Failed to create output folder: ' . $folderPath);
+                    $message = "<div style='background:#ff3e00;color:#fff;padding:15px;'>❌ Could not create output folder.</div>";
+                } else {
+                    $metaData = [
+                        'tag' => $selectedDomain,
+                        'desc' => htmlspecialchars((string) ($_POST['desc'] ?? ''), ENT_QUOTES, 'UTF-8'),
+                        'created' => date('Y-m-d H:i:s'),
+                        'log' => ["Initial upload to Domain: {$selectedDomain}"],
+                    ];
+                    file_put_contents($folderPath . '/meta.json', json_encode($metaData, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+                    $message = "<div style='background:#00ff00;color:#000;padding:15px;border:2px solid #000;'>✔️ ERFOLG: {$cleanFileName} hochgeladen & Projekt '{$selectedDomain}' zugewiesen.</div>";
+                }
+            }
         }
-    } else {
-        // Detaillierte Fehlersuche
-        $error = $_FILES['image']['error'];
-        $phpError = error_get_last();
-        $message = "<div style='background:#ff3e00;color:#fff;padding:15px;'>
-            ❌ <strong>UPLOAD FEHLGESCHLAGEN</strong><br>
-            Docker-Fehlercode: $error <br>
-            System-Meldung: " . (isset($phpError['message']) ? $phpError['message'] : 'Keine Schreibrechte auf /raw Ordner') . "<br>
-            <em>Tipp: Führe 'sudo chmod -R 777 raw output src' im Terminal aus!</em>
-        </div>";
     }
 }
 ?>
@@ -113,6 +120,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_FILES['image'])) {
     <?php echo $message; ?>
 
     <form action="upload.php" method="post" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8'); ?>">
         <div class="form-group">
             <label>Bilddatei</label>
             <div class="upload-area" id="drop-zone" onclick="document.getElementById('fileInput').click()">
@@ -126,7 +134,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_FILES['image'])) {
             <label>Domain / Projekt</label>
             <select name="domain_select" id="domain_select">
                 <?php foreach($domains as $d): ?>
-                    <option value="<?php echo htmlspecialchars($d); ?>"><?php echo htmlspecialchars($d); ?></option>
+                    <option value="<?php echo htmlspecialchars((string) $d, ENT_QUOTES, 'UTF-8'); ?>"><?php echo htmlspecialchars((string) $d, ENT_QUOTES, 'UTF-8'); ?></option>
                 <?php endforeach; ?>
             </select>
             <div style="margin-top:10px;">
@@ -164,7 +172,6 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_FILES['image'])) {
         document.getElementById('domain_select').disabled = cb.checked;
     }
 
-    // Drag and Drop
     const dz = document.getElementById('drop-zone');
     ['dragover', 'dragenter'].forEach(e => dz.addEventListener(e, (ev) => { ev.preventDefault(); dz.style.borderColor = 'var(--accent)'; }));
     ['dragleave', 'drop'].forEach(e => dz.addEventListener(e, (ev) => { ev.preventDefault(); dz.style.borderColor = 'var(--primary)'; }));
