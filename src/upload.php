@@ -62,8 +62,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['image'])) {
             $tmpName = (string) ($upload['tmp_name'] ?? '');
             $uploadError = (int) ($upload['error'] ?? UPLOAD_ERR_NO_FILE);
 
-            if ($uploadError !== UPLOAD_ERR_OK || $tmpName === '' || !is_uploaded_file($tmpName)) {
-                $message = "<div style='background:#ff3e00;color:#fff;padding:15px;'>❌ Upload failed. Please select a valid file and try again.</div>";
+            if ($uploadError !== UPLOAD_ERR_OK) {
+                if ($uploadError === UPLOAD_ERR_INI_SIZE || $uploadError === UPLOAD_ERR_FORM_SIZE) {
+                    $message = "<div style='background:#ff3e00;color:#fff;padding:15px;'>❌ File too large (max 10 MB).</div>";
+                } elseif ($uploadError === UPLOAD_ERR_NO_FILE) {
+                    $message = "<div style='background:#ff3e00;color:#fff;padding:15px;'>❌ Please select a file to upload.</div>";
+                } else {
+                    $message = "<div style='background:#ff3e00;color:#fff;padding:15px;'>❌ Upload failed. Please try again.</div>";
+                }
+            } elseif ($tmpName === '') {
+                $message = "<div style='background:#ff3e00;color:#fff;padding:15px;'>❌ Upload failed. Temporary file missing.</div>";
             } else {
                 $finfo = finfo_open(FILEINFO_MIME_TYPE);
                 $mime = $finfo ? finfo_file($finfo, $tmpName) : '';
@@ -72,25 +80,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['image'])) {
                 }
 
                 if (!in_array($fileExt, ALLOWED_EXTENSIONS, true) || !in_array((string) $mime, ALLOWED_MIMES, true)) {
-                $message = "<div style='background:#ff3e00;color:#fff;padding:15px;'>❌ Invalid file type. Allowed: jpg, jpeg, png, webp, svg.</div>";
+                    $message = "<div style='background:#ff3e00;color:#fff;padding:15px;'>❌ Invalid file type. Allowed: jpg, jpeg, png, webp, svg.</div>";
                 } elseif ($size > MAX_UPLOAD_SIZE) {
                     $message = "<div style='background:#ff3e00;color:#fff;padding:15px;'>❌ File too large (max 10 MB).</div>";
                 } elseif (!move_uploaded_file($tmpName, $targetFile)) {
-                app_log('move_uploaded_file failed for ' . $originalName);
-                $message = "<div style='background:#ff3e00;color:#fff;padding:15px;'>❌ Upload failed. Please check server logs.</div>";
-            } else {
-                $folderPath = OUTPUT_DIR . $cleanName;
-                if (!ensure_directory($folderPath)) {
-                    app_log('Failed to create output folder: ' . $folderPath);
-                    $message = "<div style='background:#ff3e00;color:#fff;padding:15px;'>❌ Could not create output folder.</div>";
+                    app_log('move_uploaded_file failed for ' . $originalName);
+                    $message = "<div style='background:#ff3e00;color:#fff;padding:15px;'>❌ Upload failed. Please check server logs.</div>";
                 } else {
-                    $metaData = [
-                        'tag' => $selectedDomain,
-                        'desc' => htmlspecialchars((string) ($_POST['desc'] ?? ''), ENT_QUOTES, 'UTF-8'),
-                        'created' => date('Y-m-d H:i:s'),
-                        'log' => ["Initial upload to Domain: {$selectedDomain}"],
-                    ];
-                    file_put_contents($folderPath . '/meta.json', json_encode($metaData, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+                    $folderPath = OUTPUT_DIR . $cleanName;
+                    if (!ensure_directory($folderPath)) {
+                        app_log('Failed to create output folder: ' . $folderPath);
+                        $message = "<div style='background:#ff3e00;color:#fff;padding:15px;'>❌ Could not create output folder.</div>";
+                    } else {
+                        $metaData = [
+                            'tag' => $selectedDomain,
+                            'desc' => htmlspecialchars((string) ($_POST['desc'] ?? ''), ENT_QUOTES, 'UTF-8'),
+                            'created' => date('Y-m-d H:i:s'),
+                            'log' => ["Initial upload to Domain: {$selectedDomain}"],
+                        ];
+                        file_put_contents($folderPath . '/meta.json', json_encode($metaData, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
                         $message = "<div style='background:#00ff00;color:#000;padding:15px;border:2px solid #000;'>✔️ ERFOLG: {$cleanFileName} hochgeladen & Projekt '{$selectedDomain}' zugewiesen.</div>";
                     }
                 }
