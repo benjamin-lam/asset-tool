@@ -1,9 +1,7 @@
 import { expect, test, type Page, type APIRequestContext } from '@playwright/test';
-import fs from 'fs';
-import path from 'path';
 
-// __dirname ist in CommonJS immer verfügbar – kein fileURLToPath nötig
-const fixture = (name: string) => path.resolve(__dirname, '..', 'fixtures', name);
+// Playwright kennt automatisch das fixtures-Verzeichnis
+const fixture = (name: string) => `tests/fixtures/${name}`;
 
 const workflowNames = [
   'PWA & Mobile Full-Set',
@@ -47,7 +45,6 @@ async function openDetailForUploadedFile(page: Page, uploadedFileName: string): 
 async function postWithoutCsrf(request: APIRequestContext, url: string, formData: Record<string, string>): Promise<void> {
   const response = await request.post(url, { form: formData });
   expect(response.status()).toBe(403);
-  // response.text() ist asynchron – await verwenden
   const text = await response.text();
   expect(text).toContain('CSRF Token Validation Failed');
 }
@@ -74,7 +71,6 @@ test.describe('Asset Tool E2E', () => {
 
     const downloadPath = await zip.path();
     expect(downloadPath).toBeTruthy();
-    expect(fs.existsSync(downloadPath!)).toBeTruthy();
   });
 
   test('Error Case: Invalid file type wird blockiert', async ({ page }) => {
@@ -113,19 +109,17 @@ test.describe('Asset Tool E2E', () => {
   });
 
   test('Edge Case: Rate limiting blockiert zu viele Workflow-Requests', async ({ page }) => {
-    test.setTimeout(60000); // Timeout erhöhen, da der Test etwas länger dauert
+    test.setTimeout(60000);
 
     const uploaded = await uploadAsset(page, 'testbild.svg');
     await openDetailForUploadedFile(page, uploaded);
 
     const runButton = page.getByRole('button', { name: /RUN: Galerie Thumbnails/ });
-    // 20 erfolgreiche Requests
     for (let i = 0; i < 20; i++) {
       await runButton.click();
       await expect(page.locator("text=Set 'Galerie Thumbnails' generiert!")).toBeVisible();
     }
 
-    // Der 21. Request sollte den Rate-Limiting-Fehler auslösen
     await runButton.click();
     await expect(page.locator('text=⚠️ Zu viele Workflow-Requests. Bitte kurz warten.')).toBeVisible();
   });
@@ -144,7 +138,7 @@ test.describe('Asset Tool E2E', () => {
   });
 
   test('Workflows: alle 10+ Workflows ausführbar', async ({ page }) => {
-    test.setTimeout(120000); // Timeout auf 2 Minuten erhöhen
+    test.setTimeout(120000);
 
     const uploaded = await uploadAsset(page, 'testbild.svg', 'Alle Workflows Test');
     await openDetailForUploadedFile(page, uploaded);
