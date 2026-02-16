@@ -1,0 +1,4 @@
+Platzhalter für testbild-large.png
+
+Prompt zur Generierung:
+"Erzeuge ein PNG-Testbild mit einer Dateigröße über 10 MB (z. B. mindestens 4096x4096 mit rauschigem/komplexem Inhalt), Dateiname: testbild-large.png."
