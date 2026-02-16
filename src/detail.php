@@ -33,6 +33,31 @@ if ($workflows === []) {
     $status = '⚠️ JSON FEHLER: workflows.json ist nicht valide oder leer.';
 }
 
+function get_source_dimensions(string $sourcePath): array
+{
+    $size = @getimagesize($sourcePath);
+    if (is_array($size) && isset($size[0], $size[1])) {
+        return [(int) $size[0], (int) $size[1]];
+    }
+
+    if (class_exists('Imagick')) {
+        try {
+            $im = new Imagick();
+            $im->readImage($sourcePath);
+            $geo = $im->getImageGeometry();
+            $im->clear();
+            $im->destroy();
+            if (isset($geo['width'], $geo['height']) && (int) $geo['width'] > 0 && (int) $geo['height'] > 0) {
+                return [(int) $geo['width'], (int) $geo['height']];
+            }
+        } catch (Throwable $e) {
+            app_log('Failed to detect dimensions for ' . $sourcePath . ': ' . $e->getMessage());
+        }
+    }
+
+    return [512, 512];
+}
+
 function processImage(string $source, string $dest, int $targetW, int $targetH, string $format, array &$meta): void
 {
     $ext = strtolower((string) pathinfo($source, PATHINFO_EXTENSION));
@@ -47,7 +72,7 @@ function processImage(string $source, string $dest, int $targetW, int $targetH, 
         $im->clear();
         $im->destroy();
     } else {
-        [$origW, $origH] = getimagesize($source);
+        [$origW, $origH] = get_source_dimensions($source);
         $srcImg = imagecreatefromstring((string) file_get_contents($source));
         $targetImg = imagecreatetruecolor($targetW, $targetH);
 
@@ -121,7 +146,7 @@ if (isset($_POST['run_workflow'])) {
                 app_log('Failed to create workflow output folder: ' . $wfFolder);
                 $status = '❌ Konnte Workflow-Ordner nicht erstellen.';
             } else {
-                [$origW, $origH] = getimagesize($fileRealPath);
+                [$origW, $origH] = get_source_dimensions($fileRealPath);
 
                 foreach ($workflows[$wfKey]['tasks'] as $task) {
                     $dest = $wfFolder . $task['suffix'] . '.' . $task['fmt'];
