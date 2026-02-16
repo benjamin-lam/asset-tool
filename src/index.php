@@ -16,6 +16,7 @@ $files = array_diff(scandir(RAW_DIR), ['.', '..']);
     <style>
         .raw-info { background: #eee; padding: 8px; border: 2px solid #000; margin-top: -10px; margin-bottom: 10px; font-size: 0.75rem; font-family: monospace; line-height: 1.2; }
         .card h3 { margin-top: 10px; font-size: 1.1rem; }
+        .delete-form { display: inline-flex; margin: 0; }
     </style>
 </head>
 <body>
@@ -66,12 +67,11 @@ $files = array_diff(scandir(RAW_DIR), ['.', '..']);
                 <div class="card-actions" style="display: flex; gap: 10px; margin-top: 15px;">
                     <a href="detail.php?file=<?php echo urlencode($file); ?>" class="btn" style="flex: 1; text-align: center;">Edit & Export</a>
 
-                    <a href="delete.php?file=<?php echo urlencode($file); ?>"
-                       class="btn btn-alt"
-                       style="color: #ff3e00; border-color: #ff3e00;"
-                       onclick="return confirm('Asset und alle generierten Sets wirklich löschen?');">
-                        🗑️
-                    </a>
+                    <form method="post" action="delete.php" class="delete-form" onsubmit="return confirm('Asset und alle generierten Sets wirklich löschen?');">
+                        <input type="hidden" name="file" value="<?php echo htmlspecialchars($file, ENT_QUOTES, 'UTF-8'); ?>">
+                        <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8'); ?>">
+                        <button type="submit" class="btn btn-alt" style="color: #ff3e00; border-color: #ff3e00;">🗑️</button>
+                    </form>
                 </div>
             </div>
         <?php endforeach; ?>
