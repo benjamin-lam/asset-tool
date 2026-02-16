@@ -60,17 +60,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['image'])) {
             $fileExt = strtolower(pathinfo($originalName, PATHINFO_EXTENSION));
             $size = (int) ($upload['size'] ?? 0);
             $tmpName = (string) ($upload['tmp_name'] ?? '');
-            $finfo = finfo_open(FILEINFO_MIME_TYPE);
-            $mime = $finfo ? finfo_file($finfo, $tmpName) : '';
-            if ($finfo) {
-                finfo_close($finfo);
-            }
+            $uploadError = (int) ($upload['error'] ?? UPLOAD_ERR_NO_FILE);
 
-            if (!in_array($fileExt, ALLOWED_EXTENSIONS, true) || !in_array((string) $mime, ALLOWED_MIMES, true)) {
+            if ($uploadError !== UPLOAD_ERR_OK || $tmpName === '' || !is_uploaded_file($tmpName)) {
+                $message = "<div style='background:#ff3e00;color:#fff;padding:15px;'>❌ Upload failed. Please select a valid file and try again.</div>";
+            } else {
+                $finfo = finfo_open(FILEINFO_MIME_TYPE);
+                $mime = $finfo ? finfo_file($finfo, $tmpName) : '';
+                if ($finfo) {
+                    finfo_close($finfo);
+                }
+
+                if (!in_array($fileExt, ALLOWED_EXTENSIONS, true) || !in_array((string) $mime, ALLOWED_MIMES, true)) {
                 $message = "<div style='background:#ff3e00;color:#fff;padding:15px;'>❌ Invalid file type. Allowed: jpg, jpeg, png, webp, svg.</div>";
-            } elseif ($size > MAX_UPLOAD_SIZE) {
-                $message = "<div style='background:#ff3e00;color:#fff;padding:15px;'>❌ File too large (max 10 MB).</div>";
-            } elseif (!move_uploaded_file($tmpName, $targetFile)) {
+                } elseif ($size > MAX_UPLOAD_SIZE) {
+                    $message = "<div style='background:#ff3e00;color:#fff;padding:15px;'>❌ File too large (max 10 MB).</div>";
+                } elseif (!move_uploaded_file($tmpName, $targetFile)) {
                 app_log('move_uploaded_file failed for ' . $originalName);
                 $message = "<div style='background:#ff3e00;color:#fff;padding:15px;'>❌ Upload failed. Please check server logs.</div>";
             } else {
@@ -86,7 +91,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['image'])) {
                         'log' => ["Initial upload to Domain: {$selectedDomain}"],
                     ];
                     file_put_contents($folderPath . '/meta.json', json_encode($metaData, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
-                    $message = "<div style='background:#00ff00;color:#000;padding:15px;border:2px solid #000;'>✔️ ERFOLG: {$cleanFileName} hochgeladen & Projekt '{$selectedDomain}' zugewiesen.</div>";
+                        $message = "<div style='background:#00ff00;color:#000;padding:15px;border:2px solid #000;'>✔️ ERFOLG: {$cleanFileName} hochgeladen & Projekt '{$selectedDomain}' zugewiesen.</div>";
+                    }
                 }
             }
         }
