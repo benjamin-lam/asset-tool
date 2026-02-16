@@ -1,0 +1,8 @@
+raw/
+output/
+src/domains.json
+*.log
+.DS_Store
+node_modules/
+.env
+.env.local

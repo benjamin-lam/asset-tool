@@ -2,12 +2,18 @@ services:
   asset-manager:
     build: .
     container_name: asset_tool
+    restart: unless-stopped
     ports:
       - "8080:80"
     volumes:
       - ./src:/var/www/html
-      - ./RAW:/var/www/html/raw
+      - ./raw:/var/www/html/raw
       - ./output:/var/www/html/output
     environment:
       - APACHE_RUN_USER=www-data
       - APACHE_RUN_GROUP=www-data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3

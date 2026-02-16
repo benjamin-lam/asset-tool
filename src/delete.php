@@ -1,19 +1,20 @@
 <?php
-// delete.php
-$rawDir = 'raw/';
-$outputDir = 'output/';
+
+declare(strict_types=1);
+
+require_once __DIR__ . '/config.php';
 
 if (isset($_GET['file'])) {
-    $file = basename($_GET['file']); // Security: Pfad-Traversierung verhindern
+    $file = basename((string) $_GET['file']);
     $slug = pathinfo($file, PATHINFO_FILENAME);
 
-    // 1. Original in RAW löschen
-    if (file_exists($rawDir . $file)) {
-        unlink($rawDir . $file);
+    $rawRealPath = realpath(RAW_DIR);
+    $candidatePath = realpath(RAW_DIR . $file);
+    if ($rawRealPath && $candidatePath && strpos($candidatePath, $rawRealPath) === 0 && is_file($candidatePath)) {
+        unlink($candidatePath);
     }
 
-    // 2. Output-Ordner rekursiv löschen
-    $targetFolder = $outputDir . $slug;
+    $targetFolder = OUTPUT_DIR . $slug;
     if (is_dir($targetFolder)) {
         $files = new RecursiveIteratorIterator(
             new RecursiveDirectoryIterator($targetFolder, RecursiveDirectoryIterator::SKIP_DOTS),
@@ -26,6 +27,6 @@ if (isset($_GET['file'])) {
         rmdir($targetFolder);
     }
 
-    header("Location: index.php?msg=deleted");
+    header('Location: index.php?msg=deleted');
     exit;
 }
