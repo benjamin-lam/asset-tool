@@ -1,0 +1,4 @@
+Platzhalter für testbild.jpg
+
+Prompt zur Generierung:
+"Erzeuge ein 512x512 JPG-Testbild mit klaren Kontrasten (z.B. blauer Hintergrund und grüner Kreis in der Mitte), Dateiname: testbild.jpg."

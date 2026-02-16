@@ -107,5 +107,13 @@
       { "suffix": "print-10x15", "w": 1181, "h": 1772, "fmt": "jpg" },
       { "suffix": "print-13x18", "w": 1535, "h": 2126, "fmt": "jpg" }
     ]
+  },
+  "test-image-generation": {
+    "name": "Testbild-Generierung",
+    "tasks": [
+      { "suffix": "testbild-jpg", "w": 512, "h": 512, "fmt": "jpg" },
+      { "suffix": "testbild-png", "w": 512, "h": 512, "fmt": "png" },
+      { "suffix": "testbild-webp", "w": 512, "h": 512, "fmt": "webp" }
+    ]
   }
 }
